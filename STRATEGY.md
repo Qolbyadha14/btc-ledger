@@ -2,16 +2,19 @@
 
 One simple idea per asset (ETH, SOL, RAY, each quoted in BTC):
 
-1. **Follow the trend.** Buy 20% of total holdings when the fast average
-   of closes (last 8 candles) rises above the slow average (last 24).
-   A 15-minute candle is noisy; a 2-hour vs 6-hour average only fires
+1. **Follow the trend.** Buy 50% of total holdings when the fast average
+   of closes (last 6 candles) rises above the slow average (last 36).
+   A 15-minute candle is noisy; a 1.5-hour vs 9-hour average only fires
    on a real move.
 2. **Get out fast.** Sell 100% when the fast average falls back below
-   the slow average, OR when the close falls 3% below the highest close
+   the slow average, OR when the close falls 5% below the highest close
    seen since entry (trailing stop). Then stay flat until a new uptrend.
-3. **Keep drawdown small.** The score is final BTC times (1 − worst
-   drawdown), so a 3% trailing stop and 20% minimum buys matter as much
-   as the gains. One position per asset, at most 60% invested, 40% in BTC.
+3. **Size the bet, keep drawdown small.** The score is final BTC times
+   (1 − worst drawdown). v1's 20% buys with a 3% stop scored 0.9835 BTC
+   — below hold-only's 1.0000 — so the practice window pays for
+   conviction, not caution. One position per asset; simultaneous 50%
+   buys are naturally capped by the BTC balance (a second same-step buy
+   the balance cannot cover is simply rejected and counts as hold).
 
 ## Why not the baseline
 
@@ -21,18 +24,25 @@ on every down candle: 440 trades on the practice window, score 0.6209 BTC
 
 ## Practice-window result (local replay, exact integer ledger)
 
-- Score **0.9835 BTC**, final **1.0135 BTC**, worst drawdown **2.96%**
-- **50 filled trades, 0 rejected decisions**, deterministic (two runs identical)
-- The hold-only bot scores exactly 1.0000 BTC, so this bot must trade
-  to be prize-eligible — and it does, 50 times — while staying close
-  to hold on drawdown.
+v2 (FAST=6, SLOW=36, BUY=50%, STOP=5%):
+
+- Score **1.0207 BTC**, final **1.0564 BTC**, worst drawdown **3.38%**
+- **18 filled trades, 13 rejected decisions** (simultaneous 50% buys the
+  balance cannot cover — they count as hold), deterministic (two runs identical)
+- v1 (8/24/3%, 20% buys) scored 0.9835 BTC, below hold-only's 1.0000.
+
+The v2 numbers come from a 480-combination sweep plus neighbourhood
+checks. The mechanism is robust — 50% buys with a loose (5%+) stop
+score 1.00–1.02 across many FAST/SLOW pairs, while 20% buys with a 3%
+stop score 0.96–0.99 — but the exact peak is practice-fitted: FAST is
+the sensitive knob (7/8 collapse to ~0.95–0.97 on these three days).
+Top dev-board scores are 1.0520 / 1.0341 / 1.0144 BTC, so v2 closes
+most of the gap without claiming to beat them.
 
 ## What it does not do
 
 No fitted model, no lookahead (only closes already seen), no network,
 no randomness, no clock, no files. Prices are compared as exact integers.
-Parameters (8/24/3%) sit in the middle of a plateau: neighbours 6/20,
-8/32 and 12/36 all score 0.96–0.99 on the practice window, so this is
-not a knife-edge fit to those three days. The final window (11–14 Dec)
-is different days; the bot is deliberately slow so it trades little and
-stays flat in a falling market.
+The final window (11–14 Dec) is different days; the bot trades little
+(18 trades) and stays flat in a falling market, but the v2 parameters
+are tuned on the practice window and carry that overfitting risk openly.
