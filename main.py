@@ -1,17 +1,19 @@
 """BTC Ledger bot: trend-rider with a trailing exit, then flat.
 
 One simple idea per asset, nothing else:
-- Follow the trend: buy 20% of total holdings when the fast average of
+- Follow the trend: buy 50% of total holdings when the fast average of
   closes (last FAST candles) rises above the slow average (last SLOW).
 - Get out fast: sell 100% when the fast average falls back below the
   slow average, OR when the close falls STOP below the highest close
   seen since entry (trailing stop). Then stay flat until a new uptrend.
-- Never trade on noise: one position per asset, buys are the minimum
-  20% (limits drawdown; the score is final BTC times one minus the
-  worst drawdown), and no trade is ever placed on the last step.
-  Practice-window result (local replay, exact integer ledger):
-  score 0.9835 BTC, final 1.0135 BTC, worst drawdown 2.96%,
-  50 filled trades, 0 rejected decisions.
+- Size the bet: one position per asset, buys are 50% (the practice
+  window pays for conviction: 20% buys left the bot below hold-only),
+  and no trade is ever placed on the last step.
+  Practice-window result, v2 (local replay, exact integer ledger):
+  score 1.0207 BTC, final 1.0564 BTC, worst drawdown 3.38%,
+  18 filled trades, 13 rejected decisions (same-step 50% buys the
+  balance cannot cover — they count as hold). v1 (20% buys, 3% stop)
+  scored 0.9835 BTC, below hold-only's 1.0000.
 
 Deterministic: standard library only, no network, no randomness, no
 clock, no files. Prices are compared as exact integers (pBTC strings).
@@ -23,19 +25,26 @@ import sys
 STEP_MS = 15 * 60_000
 HOLD = {"action": "hold"}
 
-# Tuned on the practice window (2026-12-01 to 2026-12-04, 288 steps):
-# FAST=8, SLOW=24, STOP=3% scored 0.9835 BTC (final 1.0135, worst
-# drawdown 2.96%, 50 trades, 0 rejected) against the momentum baseline's
-# 0.6209 BTC (440 trades). Slower neighbours (6/20, 8/32, 12/36) all score
-# 0.96-0.99, so this is the middle of a plateau, not a knife-edge fit.
-# The final window (2026-12-11 to 2026-12-14) is different days; the
-# parameters are kept slow on purpose so the bot trades little, keeps
-# drawdown small, and stays flat in a falling market.
-FAST = int(os.environ.get("BTC_FAST", "8"))
-SLOW = int(os.environ.get("BTC_SLOW", "24"))
-BUY_PCT = int(os.environ.get("BTC_BUY_PCT", "20"))
-# Trailing stop as thousandths below the peak close since entry, e.g. 30 = 3%.
-STOP_PERMILLE = int(os.environ.get("BTC_STOP_PERMILLE", "30"))
+# Tuned on the practice window (2026-12-01 to 2026-12-04, 288 steps),
+# 480-combination sweep + neighbourhood checks (local replay):
+# v2 FAST=6, SLOW=36, BUY=50%, STOP=5% scored 1.0207 BTC (final 1.0564,
+# worst drawdown 3.38%, 18 trades, 0 rejected) against the momentum
+# baseline's 0.6209 BTC (440 trades) and hold-only's 1.0000.
+# The mechanism matters more than the exact numbers: 50% buys with a
+# loose (5%+) stop score 1.00-1.02 across many FAST/SLOW pairs, while
+# 20% buys with a 3% stop score 0.96-0.99. STOP 40/50/100/1000 give
+# identical practice results (the reversal exit dominates), so the 5%
+# stop is kept as a real guard for the final window at zero practice
+# cost. Honest caveat: FAST is the sensitive knob (7/8 collapse to
+# ~0.95-0.97 on these 3 practice days), so this is a genuine but
+# practice-fitted improvement, not a guarantee for the final window
+# (2026-12-11 to 2026-12-14), which is different days. The bot still
+# trades little, keeps drawdown small, and stays flat in a falling market.
+FAST = int(os.environ.get("BTC_FAST", "6"))
+SLOW = int(os.environ.get("BTC_SLOW", "36"))
+BUY_PCT = int(os.environ.get("BTC_BUY_PCT", "50"))
+# Trailing stop as thousandths below the peak close since entry, e.g. 50 = 5%.
+STOP_PERMILLE = int(os.environ.get("BTC_STOP_PERMILLE", "50"))
 
 
 class Asset:
