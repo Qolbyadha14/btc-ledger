@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/qolbyadha14/btc-ledger/rank.svg)](https://make.fun/bounty/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4)
 [![reward](https://make.fun/badge/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/qolbyadha14/btc-ledger/reward.svg)](https://make.fun/bounty/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4?utm_source=github&utm_medium=readme&utm_campaign=u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4)
 
-A trading bot for make.fun's "BTC Ledger: Trade 3 Assets, Keep the Most BTC" bounty, $50 in USDC. It trades ETH, SOL and RAY against BTC on 15-minute candles: buy 50% when the fast average (4 closes) rises above the slow average (24 closes), then ride the winner — the only exit is a trailing stop 5% below the peak since entry. See STRATEGY.md for the full reasoning and the practice-window result (score 1.0711 BTC, final 1.0982 BTC, worst drawdown 2.46%, 2 trades).
+A trading bot for make.fun's "BTC Ledger: Trade 3 Assets, Keep the Most BTC" bounty, $50 in USDC. It trades ETH, SOL and RAY against BTC on 15-minute candles: per-asset crossover entry (ETH 3/18, SOL 4/24, RAY 6/12), cash-aware sizing (weights ETH 50 / SOL 0 / RAY 50, so the ledger never rejects a buy), then ride the winner — the only exit is a trailing stop 5% below the peak since entry. See STRATEGY.md for the full reasoning and the practice-window result (score 1.0764 BTC, final 1.1031 BTC, worst drawdown 2.42%, 2 trades, 0 rejects).
 
 ## Run it
 
